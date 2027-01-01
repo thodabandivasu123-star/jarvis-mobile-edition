@@ -1,93 +1,81 @@
-// ====== 1. API KEY (Safe: browser lo mathrame) ======
+// ===== 1. API KEY (Safe: browser lo matrame) =====
 let API_KEY = localStorage.getItem('jarvis_key');
-if (!API_KEY) {
-  API_KEY = prompt('Enter your Gemini API Key:');
-  if (API_KEY) localStorage.setItem('jarvis_key', API_KEY);
+if(!API_KEY){
+  API_KEY = prompt("Enter your Gemini API Key:");
+  if(API_KEY) localStorage.setItem('jarvis_key', API_KEY);
 }
 
-// ====== 2. SMART MODELS (okati fail aithe next auto try) ======
-const MODELS = ["gemini-3.0-flash", "gemini-flash-latest"];
+// ===== 2. SMART MODELS (okati fail aithe next auto try) =====
+const MODELS = ["gemini-3.6-flash", "gemini-flash-latest"];
 
 const chat = document.getElementById('chat');
 const input = document.getElementById('msg');
 const micBtn = document.getElementById('mic-btn');
 
-// ====== 3. GEMINI BRAIN (auto-fallback) ======
-async function callGemini(p) {
+// ===== 3. GEMINI BRAIN (auto-fallback) =====
+async function callGemini(p){
   let lastErr;
-  for (const m of MODELS) {
-    try {
+  for(const m of MODELS){
+    try{
       const res = await fetch(
         "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + API_KEY,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: p }] }] })
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({contents: [{parts: [{text: p}]}]})
         }
       );
       const data = await res.json();
-      if (data.error) {
+      if(data.error){
         lastErr = new Error(data.error.message);
-        if (/high demand|temporary|quota|rate|unavailable|no longer available|deprecated/i.test(data.error.message)) continue;
+        if(/high demand|temporar|quota|rate|unavailable|no longer available|deprecated/i.test(data.error.message)) continue;
         throw lastErr;
       }
       return data.candidates[0].content.parts[0].text;
-    } catch (e) { lastErr = e; }
+    }catch(e){ lastErr = e; }
   }
   throw lastErr;
 }
 
-async function askGemini(p) {
+async function askGemini(p){
   add('J.A.R.V.I.S: Thinking...', 'ai');
-  try {
+  try{
     const reply = await callGemini(p);
     chat.lastChild.innerText = 'J.A.R.V.I.S: ' + reply;
-    speak(reply); // reply vachina ventane VOICE
-  } catch (e) {
+    speak(reply); // reply vachaka matladu VOICE
+  }catch(e){
     chat.lastChild.innerText = 'J.A.R.V.I.S: ERROR - ' + e.message;
   }
 }
 
-// ====== 4. SPEECH RECOGNITION (vinadam) ======
+// ===== 4. SPEECH RECOGNITION (Vinadam) =====
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const rec = new SR();
-rec.lang = 'en-US'; // Telugu ki 'te-IN'
-rec.onresult = (e) => {
-  const t = e.results[0][0].transcript;
-  add('YOU: ' + t, 'user');
-  askGemini(t);
-};
-micBtn.onclick = () => {
-  rec.start();
-  micBtn.innerText = 'LISTENING...';
-};
+const rec = new SR(); rec.lang = 'en-US'; // Telugu ki 'te-IN'
+rec.onresult = (e) => { const t = e.results[0][0].transcript; add('YOU: ' + t, 'user'); askGemini(t); };
+micBtn.onclick = () => { rec.start(); micBtn.innerText = 'LISTENING...'; };
 rec.onend = () => { micBtn.innerText = '🎤'; };
 
-// ====== 5. TEXT-TO-SPEECH (matladadam) ======
+// ===== 5. TEXT-TO-SPEECH (Matladadam) =====
 let voices = [];
-function loadVoices() { voices = speechSynthesis.getVoices(); }
+function loadVoices(){ voices = speechSynthesis.getVoices(); }
 loadVoices();
 speechSynthesis.onvoiceschanged = loadVoices;
 
-function speak(t) {
+function speak(t){
   const u = new SpeechSynthesisUtterance(t);
-  u.rate = 1.05;
-  u.pitch = 0.85;
+  u.rate = 1.05; u.pitch = 0.85;
   const v = voices.find(v => v.lang.startsWith('en'));
-  if (v) u.voice = v;
+  if(v) u.voice = v;
   speechSynthesis.speak(u);
 }
 
-// ====== 6. TEXT SEND BUTTON ======
+// ===== 6. TEXT SEND BUTTON =====
 document.getElementById('send').onclick = () => {
-  const t = input.value.trim();
-  if (!t) return;
-  add('YOU: ' + t, 'user');
-  input.value = '';
-  askGemini(t);
+  const t = input.value.trim(); if(!t) return;
+  add('YOU: ' + t, 'user'); input.value = ''; askGemini(t);
 };
 
-function add(t, w) {
+function add(t, w){
   const d = document.createElement('div');
   d.className = 'msg ' + w;
   d.innerText = t;
